@@ -1,5 +1,5 @@
 // Netz zuerst (damit Updates sofort ankommen), offline aus dem Cache.
-const CACHE = 'nachklang-v1';
+const CACHE = 'nachklang-v2';
 const FILES = ['./', 'manifest.webmanifest', 'css/style.css', 'icons/icon-192.png',
   'js/app.js', 'js/analysis.js', 'js/dates.js', 'js/defaults.js', 'js/dom.js', 'js/ics.js', 'js/store.js'];
 

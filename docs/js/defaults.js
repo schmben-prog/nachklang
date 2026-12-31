@@ -4,7 +4,7 @@ const ALL = [0, 1, 2, 3, 4, 5, 6];
 const stations = [
   { id: 'nacht', name: 'Nacht', question: 'Wie war deine Nacht?', days: ALL },
   { id: 'morgen', name: 'Morgen', question: 'Wie bist du in den Tag gekommen?', days: ALL },
-  { id: 'kita', name: 'Kita-Weg', question: 'Wie lief der Weg zur Kita?', days: WORKDAYS },
+  { id: 'kita', name: 'Tag & Kita', question: 'Was für ein Tag ist heute?', days: ALL },
   { id: 'arbeit', name: 'Arbeit', question: 'Wie war dein Arbeitstag?', days: WORKDAYS },
   { id: 'bewegung', name: 'Bewegung', question: 'Was hat dich bewegt?', days: ALL },
   { id: 'genuss', name: 'Essen & Trinken', question: 'Was gab es heute?', days: ALL },
@@ -18,19 +18,28 @@ const echo = (id, name, good = false) =>
 const anker = (id, name, echoes) => ({ id, kind: 'anker', name, echoes });
 
 const items = [
-  imp('nacht', 'schlafdauer', 'Schlafdauer', 'Wie lange hast du geschlafen?', 'number', { unit: 'h', step: 0.5, start: 7 }),
+  imp('nacht', 'eingeschlafen', 'Eingeschlafen', 'Wann bist du eingeschlafen?', 'time'),
+  imp('nacht', 'aufgewacht', 'Aufgewacht', 'Wann bist du aufgewacht?', 'time'),
+  // Wird aus den beiden Uhrzeiten berechnet und nicht gefragt.
+  imp('nacht', 'schlafdauer', 'Schlafdauer', 'Schlafdauer', 'number', { unit: 'h', step: 0.5, start: 7, auto: true }),
   imp('nacht', 'schlafqualitaet', 'Schlafqualität', 'Wie gut hast du geschlafen?', 'scale', { low: 'schlecht', high: 'wunderbar' }),
   imp('nacht', 'nachtswach', 'Nachts wach', 'Lagst du nachts länger wach?'),
 
+  imp('morgen', 'kindergleich', 'Gleich die Kinder', 'Hattest du gleich die Kinder?'),
+  imp('morgen', 'vitamind', 'Vitamin D', 'Hast du Vitamin D genommen?'),
+  imp('morgen', 'vitaminczink', 'Vitamin C und Zink', 'Hast du Vitamin C und Zink genommen?'),
   imp('morgen', 'morgenroutine', 'Morgenroutine', 'Zeit für deine Morgenroutine gehabt?'),
   imp('morgen', 'fruehstueck', 'Frühstück', 'Gefrühstückt?'),
 
-  imp('kita', 'kitagebracht', 'Kinder zur Kita gebracht', 'Hast du die Kinder zur Kita gebracht?'),
-  imp('kita', 'kitastress', 'Kita-Stress', 'Wie stressig war es?', 'scale', { showIf: 'kitagebracht', low: 'entspannt', high: 'Chaos' }),
+  imp('kita', 'freiertag', 'Feiertag / Wochenende / Ferien', 'Ist Feiertag, Wochenende oder Ferien?'),
+  imp('kita', 'kitatag', 'Kita-Tag', 'Müssen die Kinder in die Kita?'),
+  imp('kita', 'kitabringen', 'Wer bringt', 'Wer bringt die Kinder?', 'choice', { showIf: 'kitatag', options: ['Ich', 'Partnerin', 'Beide', 'Jemand anderes'] }),
+  imp('kita', 'kitastress', 'Kita-Stress', 'Wie stressig war es?', 'scale', { showIf: 'kitabringen', showWhen: ['Ich', 'Beide'], low: 'entspannt', high: 'Chaos' }),
 
-  imp('arbeit', 'arbeitsort', 'Arbeitsort', 'Wo warst du heute?', 'choice', { options: ['Home Office', 'Büro', 'Frei'] }),
-  imp('arbeit', 'arbeitsstress', 'Arbeitsstress', 'Wie stressig war der Tag?', 'scale', { low: 'entspannt', high: 'sehr stressig' }),
-  imp('arbeit', 'bildschirm', 'Viel Bildschirmzeit', 'Lange am Bildschirm gesessen?'),
+  imp('arbeit', 'gearbeitet', 'Gearbeitet', 'Hast du heute gearbeitet?'),
+  imp('arbeit', 'arbeitsort', 'Arbeitsort', 'Wo warst du heute?', 'choice', { showIf: 'gearbeitet', options: ['Home Office', 'Büro'] }),
+  imp('arbeit', 'arbeitsstress', 'Arbeitsstress', 'Wie stressig war der Tag?', 'scale', { showIf: 'gearbeitet', low: 'entspannt', high: 'sehr stressig' }),
+  imp('arbeit', 'bildschirm', 'Viel Bildschirmzeit', 'Lange am Bildschirm gesessen?', 'bool', { showIf: 'gearbeitet' }),
 
   imp('bewegung', 'sport', 'Sport', 'Sport gemacht?'),
   imp('bewegung', 'kopfball', 'Kopfball', 'Kopfbälle dabei?', 'bool', { showIf: 'sport' }),
@@ -59,5 +68,5 @@ const items = [
 ];
 
 export const createDefaults = () => structuredClone({
-  version: 1, stations, items, days: {}, settings: { reminders: ['20:30'], lastExport: null },
+  version: 1, flow: 2, stations, items, days: {}, settings: { reminders: ['20:30'], lastExport: null },
 });

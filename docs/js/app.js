@@ -12,7 +12,7 @@ const KIND = {
   echo: { one: 'Echo', many: 'Echos', hint: 'Was dein Körper oder Kopf zurückgibt' },
   anker: { one: 'Anker', many: 'Anker', hint: 'Was dir bei einem Echo hilft' },
 };
-const TYPE = { bool: 'Ja / Nein', level: 'Stärke (keine bis stark)', scale: 'Skala 1 bis 10', number: 'Zahl', choice: 'Auswahl' };
+const TYPE = { bool: 'Ja / Nein', level: 'Stärke (keine bis stark)', scale: 'Skala 1 bis 10', number: 'Zahl', choice: 'Auswahl', time: 'Uhrzeit' };
 const LEVELS = ['Nein', 'Leicht', 'Mittel', 'Stark'];
 const LEVELS_GOOD = ['Nein', 'Etwas', 'Gut', 'Sehr'];
 const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
@@ -130,7 +130,7 @@ function dayCard() {
 function display(item, v) {
   if (item.type === 'bool') return item.name;
   if (item.type === 'level') return item.name;
-  if (item.type === 'scale') return `${item.name} ${v}`;
+  if (item.type === 'scale' || item.type === 'time') return `${item.name} ${v}`;
   if (item.type === 'number') return `${v.toLocaleString('de-DE')} ${item.unit || item.name}`;
   return String(v);
 }
@@ -202,6 +202,13 @@ function question(key, q, day) {
       h('button', { class: 'round', 'aria-label': 'Weniger', 'data-focus': `${q.id}:-`, disabled: v === 0, onclick: () => bump(-1) }, '−'),
       h('output', { class: v === undefined ? 'muted' : '' }, v === undefined ? '–' : v.toLocaleString('de-DE'), h('small', {}, q.unit ? ` ${q.unit}` : '')),
       h('button', { class: 'round', 'aria-label': 'Mehr', 'data-focus': `${q.id}:+`, onclick: () => bump(1) }, '+'));
+  }
+  if (q.type === 'time') {
+    // Ohne Neuzeichnen speichern, sonst schließt sich die Uhrzeit-Auswahl auf dem iPhone.
+    control = h('input', {
+      type: 'time', class: 'time', value: v || '', 'aria-label': q.question, 'data-focus': q.id,
+      oninput: (e) => { S.setAnswer(data, key, q.id, e.target.value || undefined); commit(); },
+    });
   }
   return h('section', { class: `q ${q.kind}`, role: 'group', 'aria-label': q.question },
     h('p', { class: 'q-title' }, q.question), control,
@@ -369,7 +376,7 @@ function itemSheet(kind, item) {
   }
 
   const q = h('input', { maxlength: 80, placeholder: 'Optional, sonst der Name', value: item && item.question !== item.name ? item.question : '', autocomplete: 'off' });
-  const types = S.TYPES.filter((t) => kind === 'impuls' || t !== 'choice');
+  const types = S.TYPES.filter((t) => kind === 'impuls' || (t !== 'choice' && t !== 'time'));
   const locked = item && hasData(item.id);
   const type = select(types.map((t) => [t, TYPE[t]]), item?.type || (kind === 'echo' ? 'level' : 'bool'), { disabled: locked, onchange: () => sync() });
   const unit = h('input', { maxlength: 12, placeholder: 'z. B. Minuten', value: item?.unit || '', autocomplete: 'off' });
@@ -377,7 +384,7 @@ function itemSheet(kind, item) {
   const options = h('input', { maxlength: 200, placeholder: 'Mit Komma trennen', value: item?.options?.join(', ') || '', autocomplete: 'off' });
   const station = select(data.stations.map((s) => [s.id, s.name]), item?.station || (kind === 'echo' ? data.stations.at(-1).id : data.stations[0].id), { onchange: () => sync() });
   const cond = h('select');
-  const condField = field('Nur fragen nach „Ja“ bei', cond);
+  const condField = field('Nur fragen nach „Ja“ (oder passender Antwort) bei', cond);
   const good = h('input', { type: 'checkbox', checked: !!item?.good });
   const unitField = field('Einheit', unit), stepField = field('Schrittweite', step), optField = field('Antworten', options);
   const sync = () => {
@@ -385,7 +392,8 @@ function itemSheet(kind, item) {
     optField.hidden = type.value !== 'choice';
     // Nur eine Ebene Folgefragen: Fragen mit eigener Bedingung oder eigenen Folgefragen scheiden aus.
     const hasChildren = item && data.items.some((i) => i.showIf === item.id);
-    const parents = hasChildren ? [] : data.items.filter((i) => i.type === 'bool' && !i.archived && !i.showIf && i.station === station.value && i !== item);
+    const parents = data.items.filter((i) => i.station === station.value && i !== item && !i.archived
+      && (i.id === item?.showIf || (!hasChildren && i.type === 'bool' && !i.showIf)));
     const current = cond.value || item?.showIf || '';
     cond.replaceChildren(h('option', { value: '' }, 'Immer fragen'), ...parents.map((p) => h('option', { value: p.id, selected: p.id === current }, p.name)));
     condField.hidden = !parents.length;
@@ -405,7 +413,9 @@ function itemSheet(kind, item) {
       if (values.options.length < 2) { toast('Gib mindestens zwei Antworten an, getrennt durch Komma.'); return null; }
     }
     // Folgefragen ziehen mit ihrer Hauptfrage um.
-    if (item) for (const child of data.items) if (child.showIf === item.id) child.station = values.station;
+    const move = (id) => { for (const child of data.items) if (child.showIf === id) { child.station = values.station; move(child.id); } };
+    if (item) move(item.id);
+    if (values.showIf !== item?.showIf) values.showWhen = undefined;
     return values;
   });
 }

@@ -41,7 +41,7 @@ export function splits(item, values) {
   if (item.type === 'choice') {
     return item.options.map((o) => ({ option: o, test: (v) => v === o, withLabel: o, withoutLabel: 'Sonst' }));
   }
-  if (!values.length) return [];
+  if (item.type === 'time' || !values.length) return [];
   const sorted = [...values].sort((a, b) => a - b);
   const median = sorted[Math.floor(sorted.length / 2)];
   const unit = item.unit ? ` ${item.unit}` : '';

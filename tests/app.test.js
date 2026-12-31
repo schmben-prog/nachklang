@@ -22,21 +22,44 @@ test('Datumsrechnung übersteht Zeitumstellung und Jahreswechsel', () => {
   assert.equal(D.weekday('2026-12-28'), 0);
 });
 
-test('Folgefragen erscheinen nur nach Ja und werden sonst geleert', () => {
+test('Folgefragen erscheinen nur nach passender Antwort und werden sonst geleert', () => {
   const data = createDefaults(), k = '2026-12-28';
   const ids = () => S.questions(data, k, 'kita').map((q) => q.id);
-  assert.deepEqual(ids(), ['kitagebracht']);
-  S.setAnswer(data, k, 'kitagebracht', true);
+  assert.deepEqual(ids(), ['freiertag', 'kitatag']);
+  S.setAnswer(data, k, 'kitatag', true);
+  S.setAnswer(data, k, 'kitabringen', 'Ich');
   S.setAnswer(data, k, 'kitastress', 8);
-  assert.deepEqual(ids(), ['kitagebracht', 'kitastress']);
-  S.setAnswer(data, k, 'kitagebracht', false);
+  assert.deepEqual(ids(), ['freiertag', 'kitatag', 'kitabringen', 'kitastress']);
+  S.setAnswer(data, k, 'kitabringen', 'Partnerin');
   assert.equal(S.getDay(data, k).answers.kitastress, undefined);
+  S.setAnswer(data, k, 'kitatag', false);
+  assert.equal(S.getDay(data, k).answers.kitabringen, undefined);
 });
 
-test('Kita und Arbeit sind am Wochenende nicht dran', () => {
-  const data = createDefaults();
-  assert.equal(S.stationsFor(data, '2026-12-28').length, 7);
-  assert.equal(S.stationsFor(data, '2026-12-27').length, 5);
+test('Schlafdauer wird über Mitternacht berechnet', () => {
+  const data = createDefaults(), k = '2026-12-28';
+  S.setAnswer(data, k, 'eingeschlafen', '23:30');
+  S.setAnswer(data, k, 'aufgewacht', '06:15');
+  assert.equal(S.getDay(data, k).answers.schlafdauer, 6.75);
+  S.setAnswer(data, k, 'aufgewacht', undefined);
+  assert.equal(S.getDay(data, k).answers.schlafdauer, undefined);
+});
+
+test('Alte Daten werden auf den neuen Ablauf umgestellt, Einträge bleiben', () => {
+  const fresh = createDefaults();
+  const added = ['eingeschlafen', 'aufgewacht', 'kindergleich', 'vitamind', 'vitaminczink', 'freiertag', 'kitatag', 'kitabringen', 'gearbeitet'];
+  const old = structuredClone(fresh);
+  delete old.flow;
+  old.items = old.items.filter((i) => !added.includes(i.id));
+  old.items.forEach((i) => { delete i.showIf; delete i.showWhen; delete i.auto; });
+  old.items.push({ id: 'kitagebracht', kind: 'impuls', name: 'Gebracht', question: 'Gebracht?', type: 'bool', station: 'kita' });
+  old.days['2026-12-30'] = { answers: { kitagebracht: true, kitastress: 4, arbeitsstress: 6, schlafdauer: 7 } };
+  const data = S.normalize(old);
+  assert.deepEqual(S.questions(data, '2026-12-30', 'kita').map((q) => q.id), ['freiertag', 'kitatag', 'kitabringen', 'kitastress']);
+  assert.equal(data.days['2026-12-30'].answers.gearbeitet, true);
+  assert.equal(data.days['2026-12-30'].answers.schlafdauer, 7);
+  assert.deepEqual(data.items.filter((i) => !i.archived).map((i) => i.id), fresh.items.map((i) => i.id));
+  assert.deepEqual(S.normalize(JSON.parse(JSON.stringify(data))), JSON.parse(JSON.stringify(data)));
 });
 
 test('Rest ist Nein lässt vorhandene Antworten und Skalen in Ruhe', () => {

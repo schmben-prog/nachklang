@@ -1,13 +1,13 @@
 :root {
   color-scheme: light dark;
   --bg: #f6f1e9; --card: #fffdf9; --ink: #352e28; --muted: #776b60; --line: #e6ddd0; --soft: #efe7db;
-  --impuls: #c98a2b; --echo: #a8485a; --anker: #47785f; --on-ink: #fffdf9;
+  --impuls: #9fcdee; --echo: #a8485a; --anker: #47785f; --on-ink: #fffdf9;
   --round: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #1d1a17; --card: #28241f; --ink: #f0e8dd; --muted: #ab9f92; --line: #3b352e; --soft: #332e28;
-    --impuls: #e0a84f; --echo: #dc8796; --anker: #82b99b; --on-ink: #1d1a17;
+    --impuls: #add8f5; --echo: #dc8796; --anker: #82b99b; --on-ink: #1d1a17;
   }
 }
 * { box-sizing: border-box; margin: 0; }
@@ -82,6 +82,7 @@ button:disabled { opacity: .35; cursor: default; }
 .picks { display: flex; gap: .4rem; }
 .wrap { flex-wrap: wrap; }
 .pick { flex: 1; min-height: 2.75rem; padding: .3rem .4rem; border-radius: .85rem; background: var(--soft); font-size: .95rem; }
+.time { width: 100%; min-height: 2.75rem; padding: .3rem .8rem; border: 0; border-radius: .85rem; background: var(--soft); color: inherit; font: inherit; }
 .wrap .pick { flex: 0 1 auto; padding: .3rem .9rem; }
 .pick[aria-pressed=true] { background: var(--ink); color: var(--on-ink); font-weight: 600; box-shadow: inset 0 -4px 0 var(--accent, transparent); }
 .pick.anker { --accent: var(--anker); }
